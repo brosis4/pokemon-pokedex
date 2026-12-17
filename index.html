@@ -687,12 +687,12 @@
       return;
     }
     showStatus("🔍 AI가 포켓몬을 분석하는 중...", false);
-    const models = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-2.0-flash-lite"];
+    const models = ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3-flash-preview", "gemini-2.5-flash"];
     const prompt = 'Identify the Pokémon shown in this photo (plushie, toy, card, drawing, or screen). Return ONLY JSON with no markdown: {"found": true/false, "pokedex_id": integer or null, "name_en": string, "name_ko": string, "note_ko": short Korean note}.';
     let lastErr = "";
     try {
       let resJson = null;
-      for (const m of models) {
+      const callModel = async (m) => {
         const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -702,16 +702,37 @@
           })
         });
         const j = await r.json().catch(() => ({}));
+        return { r, j };
+      };
+      for (const m of models) {
+        const { r, j } = await callModel(m);
         if (r.ok && j.candidates?.[0]?.content?.parts?.[0]?.text) {
           resJson = j;
           break;
         }
         lastErr = j.error?.message || `HTTP ${r.status}`;
-        if (r.status === 400 || r.status === 403) {
-          if (/API key/i.test(lastErr)) {
-            el("keyModal").classList.add("open");
-            showStatus(`API 키 오류: ${lastErr}`, true);
-            return;
+        if ((r.status === 400 || r.status === 403) && /API key/i.test(lastErr)) {
+          el("keyModal").classList.add("open");
+          showStatus(`API 키 오류: ${lastErr}`, true);
+          return;
+        }
+      }
+      if (!resJson) {
+        // Auto-discover available generateContent flash model for this key
+        const listRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`);
+        if (listRes.ok) {
+          const listData = await listRes.json();
+          const avail = (listData.models || []).filter(x =>
+            (x.supportedGenerationMethods || []).includes("generateContent") && /flash/i.test(x.name)
+          );
+          for (const item of avail.slice(0, 3)) {
+            const mName = item.name.replace(/^models\//, "");
+            const { r, j } = await callModel(mName);
+            if (r.ok && j.candidates?.[0]?.content?.parts?.[0]?.text) {
+              resJson = j;
+              break;
+            }
+            lastErr = j.error?.message || `HTTP ${r.status}`;
           }
         }
       }

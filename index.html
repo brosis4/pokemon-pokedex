@@ -687,23 +687,41 @@
       return;
     }
     showStatus("🔍 AI가 포켓몬을 분석하는 중...", false);
+    const models = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-2.0-flash-lite"];
+    const prompt = 'Identify the Pokémon shown in this photo (plushie, toy, card, drawing, or screen). Return ONLY JSON with no markdown: {"found": true/false, "pokedex_id": integer or null, "name_en": string, "name_ko": string, "note_ko": short Korean note}.';
+    let lastErr = "";
     try {
-      const prompt = 'Identify the Pokémon shown in this photo (plushie, toy, card, drawing, or screen). Return ONLY JSON: {"found": true/false, "pokedex_id": integer or null, "name_en": string, "name_ko": string, "note_ko": short Korean note}.';
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: "image/jpeg", data: b64 } }] }],
-          generationConfig: { responseMimeType: "application/json", temperature: 0.1 }
-        })
-      });
-      if (r.status === 400 || r.status === 403) {
-        el("keyModal").classList.add("open");
-        showStatus("Gemini API 키가 올바르지 않아요.", true);
+      let resJson = null;
+      for (const m of models) {
+        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: "image/jpeg", data: b64 } }] }],
+            generationConfig: { responseMimeType: "application/json", temperature: 0.1 }
+          })
+        });
+        const j = await r.json().catch(() => ({}));
+        if (r.ok && j.candidates?.[0]?.content?.parts?.[0]?.text) {
+          resJson = j;
+          break;
+        }
+        lastErr = j.error?.message || `HTTP ${r.status}`;
+        if (r.status === 400 || r.status === 403) {
+          if (/API key/i.test(lastErr)) {
+            el("keyModal").classList.add("open");
+            showStatus(`API 키 오류: ${lastErr}`, true);
+            return;
+          }
+        }
+      }
+      if (!resJson) {
+        showStatus(`사진 분석 실패 (${lastErr || "응답 없음"})`, true);
         return;
       }
-      const resJson = await r.json();
-      const parsed = JSON.parse(resJson.candidates[0].content.parts[0].text);
+      let rawText = resJson.candidates[0].content.parts[0].text.trim();
+      rawText = rawText.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+      const parsed = JSON.parse(rawText);
       if (!parsed.found) {
         showStatus(parsed.note_ko || "사진에서 포켓몬을 찾지 못했어요.", true);
         return;
@@ -711,8 +729,8 @@
       const pid = (parsed.pokedex_id && NAMES[String(parsed.pokedex_id)]) ? Number(parsed.pokedex_id) : (findPid(parsed.name_en) || findPid(parsed.name_ko));
       if (!pid) { showStatus("도감 번호를 찾지 못했어요.", true); return; }
       await loadPokemon(pid, `${NAMES[String(pid)].ko} (${NAMES[String(pid)].en}) 발견!`, dataUrl);
-    } catch {
-      showStatus("사진 분석 중 오류가 났어요.", true);
+    } catch (err) {
+      showStatus(`사진 분석 중 오류: ${err?.message || "알 수 없는 오류"}`, true);
     }
   }
 

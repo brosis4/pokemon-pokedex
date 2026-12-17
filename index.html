@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>포켓몬 도감 스위치</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700&family=Jua&family=Pretendard:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --joy-blue: #00B5E2;
+    --joy-blue-dark: #008CB3;
+    --joy-red: #FF3C28;
+    --joy-red-dark: #CC2918;
+    --bezel: #161920;
+    --bezel-border: #2B303B;
+    --screen: #0C1017;
+    --screen-card: #141B24;
+    --screen-border: #253041;
+    --text: #F3F6FA;
+    --muted: #8E9BAE;
+    --lcd-bg: #79C96E;
+    --lcd-text: #112611;
+    --accent: #FFCB05;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    background: radial-gradient(circle at top, #1F2633 0%, #0D1016 100%);
+    color: var(--text);
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+    overflow-x: hidden;
+  }
+
+  .stage {
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 10px calc(18px + env(safe-area-inset-bottom));
+  }
+
+  .switch-shell {
+    width: 100%;
+    max-width: 1020px;
+    display: flex;
+    flex-direction: column;
+    border-radius: 28px;
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255,255,255,0.12);
+    background: var(--bezel);
+  }
+
+  .joycon {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    user-select: none;
+  }
+  .joycon.left {
+    background: linear-gradient(160deg, #16C6F2 0%, var(--joy-blue) 55%, var(--joy-blue-dark) 100%);
+    border-bottom: 2px solid rgba(0,0,0,0.25);
+  }
+  .joycon.right {
+    background: linear-gradient(160deg, #FF5B49 0%, var(--joy-red) 55%, var(--joy-red-dark) 100%);
+    border-top: 2px solid rgba(0,0,0,0.25);
+  }
+
+  .hw-btn {
+    border: 0;
+    background: #23272F;
+    color: #E2E8F0;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 3px 0 #0E1015, inset 0 1px 0 rgba(255,255,255,0.18);
+    transition: transform 0.08s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .hw-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #0E1015; }
+
+  .minus-btn, .plus-btn { width: 28px; height: 28px; border-radius: 50%; font-size: 16px; }
+  .capture-btn { width: 34px; height: 34px; border-radius: 8px; font-size: 15px; background: #1C2027; }
+  .home-btn { width: 34px; height: 34px; border-radius: 50%; font-size: 14px; border: 2px solid #4A5160; }
+  .stick {
+    width: 38px; height: 38px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #3D434F, #181B21);
+    border: 3px solid #111318;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.45);
+    flex-shrink: 0;
+  }
+  .dpad-row, .abxy-row { display: flex; align-items: center; gap: 6px; }
+  .round-ctrl { width: 32px; height: 32px; border-radius: 50%; font-size: 12px; }
+
+  .oled-bezel { background: var(--bezel); padding: 10px; flex: 1; min-width: 0; }
+  .oled-screen {
+    background: var(--screen);
+    border: 1.5px solid var(--bezel-border);
+    border-radius: 16px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 460px;
+  }
+
+  @media (min-width: 740px) {
+    .switch-shell { flex-direction: row; border-radius: 48px; min-height: 540px; }
+    .joycon { width: 118px; flex-direction: column; justify-content: space-between; padding: 26px 12px; flex-shrink: 0; }
+    .joycon.left { border-bottom: 0; border-right: 3px solid #0B0D11; }
+    .joycon.right { border-top: 0; border-left: 3px solid #0B0D11; }
+    .dpad-row, .abxy-row { display: grid; grid-template-columns: repeat(3, 28px); grid-template-rows: repeat(3, 28px); gap: 3px; }
+    .round-ctrl { width: 28px; height: 28px; font-size: 11px; }
+    .pos-up { grid-column: 2; grid-row: 1; }
+    .pos-left { grid-column: 1; grid-row: 2; }
+    .pos-right { grid-column: 3; grid-row: 2; }
+    .pos-down { grid-column: 2; grid-row: 3; }
+    .oled-bezel { padding: 14px; }
+    .oled-screen { padding: 16px; height: 100%; }
+  }
+
+  .dex-topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .led-group { display: flex; align-items: center; gap: 8px; }
+  .lens {
+    width: 26px; height: 26px; border-radius: 50%;
+    background: radial-gradient(circle at 32% 32%, #9AE6FF 0%, #00A3FF 45%, #004E8C 100%);
+    border: 2.5px solid #E2E8F0;
+    box-shadow: 0 0 12px rgba(0, 163, 255, 0.7);
+  }
+  .dots { display: flex; gap: 4px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .dot.r { background: #EF4444; }
+  .dot.y { background: #FACC15; }
+  .dot.g { background: #22C55E; }
+  .os-title { font-family: 'JetBrains Mono', sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 0.06em; color: var(--muted); }
+
+  .top-actions { display: flex; align-items: center; gap: 6px; }
+  .key-pill {
+    border: 1px solid var(--screen-border);
+    background: var(--screen-card);
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 5px 9px;
+    border-radius: 999px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .key-pill.ready { color: #4ADE80; border-color: rgba(74, 222, 128, 0.35); background: rgba(22, 101, 52, 0.25); }
+
+  .controls-row { display: flex; gap: 8px; align-items: stretch; }
+  .cam-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    border: 0;
+    background: linear-gradient(135deg, #FF3C28, #E11D48);
+    color: #fff; font-size: 13px; font-weight: 700;
+    padding: 0 14px; height: 40px; border-radius: 12px; cursor: pointer; white-space: nowrap;
+    box-shadow: 0 4px 12px rgba(255, 60, 40, 0.35);
+  }
+  .cam-btn.live { background: linear-gradient(135deg, #00B5E2, #0284C7); box-shadow: 0 4px 12px rgba(0, 181, 226, 0.35); }
+
+  .search-wrap { position: relative; flex: 1; min-width: 0; }
+  .search-input {
+    width: 100%; height: 40px; border-radius: 12px;
+    border: 1px solid var(--screen-border); background: var(--screen-card);
+    color: var(--text); font-size: 13px; padding: 0 38px 0 12px; outline: none;
+  }
+  .search-input:focus { border-color: var(--joy-blue); }
+  .search-go {
+    position: absolute; right: 4px; top: 4px; width: 32px; height: 32px;
+    border: 0; border-radius: 9px; background: #232D3F; color: var(--text); cursor: pointer; font-size: 13px;
+  }
+  .suggest-box {
+    position: absolute; left: 0; right: 0; top: 44px;
+    background: #1B2330; border: 1px solid #324056; border-radius: 12px;
+    z-index: 30; max-height: 220px; overflow-y: auto; display: none;
+    box-shadow: 0 12px 28px rgba(0,0,0,0.5);
+  }
+  .suggest-box.open { display: block; }
+  .suggest-item {
+    display: flex; justify-content: space-between; padding: 9px 12px; font-size: 13px; cursor: pointer;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+  }
+  .suggest-item:hover { background: rgba(0, 181, 226, 0.15); }
+  .suggest-no { font-family: 'JetBrains Mono', monospace; color: var(--muted); font-size: 12px; }
+
+  /* Live Camera Viewfinder */
+  .camera-panel {
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+    background: #090D13;
+    border: 2px solid #00B5E2;
+    border-radius: 16px;
+    padding: 10px;
+    position: relative;
+  }
+  .camera-panel.open { display: flex; }
+  .vf-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    background: #000;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .vf-wrap video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .vf-reticle {
+    position: absolute;
+    inset: 14%;
+    border: 2px dashed rgba(0, 181, 226, 0.85);
+    border-radius: 14px;
+    pointer-events: none;
+    box-shadow: inset 0 0 20px rgba(0, 181, 226, 0.2);
+  }
+  .vf-tag {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    background: rgba(0, 0, 0, 0.65);
+    color: #5CE1FF;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 6px;
+  }
+  .vf-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+  }
+  .vf-snap {
+    flex: 1;
+    height: 44px;
+    border: 0;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #FF3C28, #E11D48);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .vf-close {
+    height: 44px;
+    padding: 0 16px;
+    border: 1px solid #324056;
+    border-radius: 12px;
+    background: #1B2330;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .dex-main {
+    display: grid; grid-template-columns: 1fr; gap: 12px;
+    background: var(--screen-card); border: 1px solid var(--screen-border);
+    border-radius: 16px; padding: 12px;
+  }
+  @media (min-width: 560px) {
+    .dex-main { grid-template-columns: 200px 1fr; align-items: start; }
+  }
+
+  .art-panel {
+    position: relative;
+    background: radial-gradient(circle at center, #1F2B3D 0%, #101620 100%);
+    border: 1px solid #2A3649; border-radius: 14px; aspect-ratio: 1 / 1;
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
+  }
+  .art-panel img.poke-img { width: 82%; height: 82%; object-fit: contain; }
+  .art-panel img.poke-img.pixel { image-rendering: pixelated; width: 78%; height: 78%; }
+  .art-toggle {
+    position: absolute; top: 8px; right: 8px;
+    border: 1px solid rgba(255,255,255,0.16); background: rgba(12, 16, 23, 0.78);
+    color: var(--text); font-size: 11px; padding: 4px 8px; border-radius: 999px; cursor: pointer;
+  }
+  .scan-thumb {
+    position: absolute; bottom: 8px; left: 8px; width: 44px; height: 44px;
+    border-radius: 8px; object-fit: cover; border: 2px solid var(--accent); display: none;
+  }
+
+  .info-panel { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .dex-no-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .dex-no { font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 700; color: var(--accent); }
+  .ai-badge {
+    font-size: 11px; padding: 2px 8px; border-radius: 999px;
+    background: rgba(0, 181, 226, 0.16); color: #7CE5FF; display: none;
+  }
+  .name-ko { font-family: 'Jua', 'Pretendard', sans-serif; font-size: 26px; line-height: 1.15; margin: 0; }
+  .name-en { font-family: 'JetBrains Mono', sans-serif; font-size: 14px; color: var(--muted); font-weight: 600; }
+  .genus-line { font-size: 12px; color: var(--muted); }
+  .types-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .type-badge {
+    font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+    color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.35);
+  }
+  .lcd-box {
+    background: var(--lcd-bg); color: var(--lcd-text);
+    font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700;
+    padding: 7px 10px; border-radius: 8px; border: 2px solid #488640;
+    display: flex; justify-content: space-between; gap: 8px;
+  }
+  .desc-box {
+    background: #0F141C; border: 1px solid #242E3E; border-radius: 10px;
+    padding: 9px 11px; font-size: 12.5px; line-height: 1.5; color: #DCE3EE;
+  }
+  .desc-en { margin-top: 5px; font-size: 11.5px; color: var(--muted); }
+
+  .status-banner {
+    display: none; padding: 9px 12px; border-radius: 10px; font-size: 12.5px;
+    background: rgba(0, 181, 226, 0.14); border: 1px solid rgba(0, 181, 226, 0.35); color: #C7F3FF;
+  }
+  .status-banner.err { background: rgba(255, 60, 40, 0.15); border-color: rgba(255, 60, 40, 0.4); color: #FFD0CB; }
+
+  .history-wrap { display: flex; flex-direction: column; gap: 6px; }
+  .history-head { display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; color: var(--muted); }
+  .history-strip { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; min-width: 0; }
+  .hist-chip {
+    flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px;
+    background: var(--screen-card); border: 1px solid var(--screen-border);
+    border-radius: 999px; padding: 4px 10px 4px 5px; font-size: 12px; color: var(--text); cursor: pointer;
+  }
+  .hist-chip img { width: 22px; height: 22px; object-fit: contain; }
+
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+    display: none; align-items: center; justify-content: center; padding: 16px; z-index: 60;
+  }
+  .modal-bg.open { display: flex; }
+  .modal-card {
+    width: 100%; max-width: 400px; background: #1A202B; border: 1px solid #303A4D;
+    border-radius: 18px; padding: 18px; color: var(--text);
+  }
+  .modal-card h3 { margin: 0 0 8px; font-size: 16px; }
+  .modal-card p { margin: 0 0 12px; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+  .modal-card a { color: #5BD4FF; }
+  .modal-input {
+    width: 100%; height: 40px; border-radius: 10px; border: 1px solid #364359;
+    background: #0F141C; color: var(--text); padding: 0 12px;
+    font-family: 'JetBrains Mono', monospace; font-size: 12.5px; margin-bottom: 12px;
+  }
+  .modal-btns { display: flex; justify-content: flex-end; gap: 8px; }
+  .m-btn { border: 0; border-radius: 10px; padding: 8px 14px; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .m-btn.cancel { background: #2A3241; color: var(--text); }
+  .m-btn.save { background: var(--joy-blue); color: #05161C; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="switch-shell">
+    <div class="joycon left">
+      <button class="hw-btn minus-btn" id="btnPrev" type="button" title="이전 번호">-</button>
+      <div class="stick" aria-hidden="true"></div>
+      <div class="dpad-row">
+        <button class="hw-btn round-ctrl pos-up" id="dUp" type="button" title="랜덤">▲</button>
+        <button class="hw-btn round-ctrl pos-left" id="dLeft" type="button" title="이전 포켓몬">◀</button>
+        <button class="hw-btn round-ctrl pos-right" id="dRight" type="button" title="다음 포켓몬">▶</button>
+        <button class="hw-btn round-ctrl pos-down" id="dDown" type="button" title="도트/일러스트 전환">▼</button>
+      </div>
+      <button class="hw-btn capture-btn" id="btnCapture" type="button" title="카메라 켜기">📷</button>
+    </div>
+
+    <div class="oled-bezel">
+      <div class="oled-screen">
+        <div class="dex-topbar">
+          <div class="led-group">
+            <div class="lens"></div>
+            <div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div>
+            <span class="os-title">POKÉDEX SWITCH</span>
+          </div>
+          <div class="top-actions">
+            <label class="key-pill" style="cursor:pointer;">
+              🖼️ 앨범
+              <input type="file" id="albumInput" accept="image/*" style="display:none">
+            </label>
+            <button class="key-pill" id="keyBtn" type="button">🔑 <span id="keyLabel">Gemini 키 설정</span></button>
+          </div>
+        </div>
+
+        <div class="controls-row">
+          <button class="cam-btn" id="camToggleBtn" type="button">📷 카메라 켜기</button>
+          <div class="search-wrap">
+            <input class="search-input" id="searchInput" type="text" placeholder="번호 · 한글 · 영어 이름 (예: 피카츄, 722)">
+            <button class="search-go" id="searchGo" type="button">🔍</button>
+            <div class="suggest-box" id="suggestBox"></div>
+          </div>
+        </div>
+
+        <div class="camera-panel" id="cameraPanel">
+          <div class="vf-wrap">
+            <video id="videoEl" autoplay playsinline muted></video>
+            <div class="vf-reticle"></div>
+            <div class="vf-tag">AIM AT A POKÉMON · LIVE</div>
+          </div>
+          <div class="vf-actions">
+            <button class="vf-snap" id="snapBtn" type="button">📸 지금 찍어서 찾기</button>
+            <button class="vf-close" id="camCloseBtn" type="button">닫기</button>
+          </div>
+        </div>
+
+        <div class="status-banner" id="statusBanner"></div>
+
+        <div class="dex-main" id="dexMain">
+          <div class="art-panel">
+            <img class="poke-img" id="pokeImg" src="" alt="포켓몬">
+            <button class="art-toggle" id="artToggle" type="button">👾 도트</button>
+            <img class="scan-thumb" id="scanThumb" alt="스캔 사진">
+          </div>
+          <div class="info-panel">
+            <div class="dex-no-row">
+              <span class="dex-no" id="dexNo">No. 0025</span>
+              <span class="ai-badge" id="aiBadge">AI 사진 인식</span>
+            </div>
+            <h2 class="name-ko" id="nameKo">피카츄</h2>
+            <div class="name-en" id="nameEn">Pikachu</div>
+            <div class="genus-line" id="genusLine">쥐포켓몬 · Mouse Pokémon</div>
+            <div class="types-row" id="typesRow"></div>
+            <div class="lcd-box">
+              <span id="htVal">HT 0.4 m</span>
+              <span id="wtVal">WT 6.0 kg</span>
+            </div>
+            <div class="desc-box">
+              <div id="descKo">불러오는 중...</div>
+              <div class="desc-en" id="descEn"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="history-wrap">
+          <div class="history-head">
+            <span>내가 찾은 도감 기록</span>
+            <span id="histCount">0마리</span>
+          </div>
+          <div class="history-strip" id="historyStrip"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="joycon right">
+      <button class="hw-btn plus-btn" id="btnNext" type="button" title="다음 번호">+</button>
+      <div class="abxy-row">
+        <button class="hw-btn round-ctrl pos-up" id="btnX" type="button" title="도트/일러스트 전환">X</button>
+        <button class="hw-btn round-ctrl pos-left" id="btnY" type="button" title="카메라 켜기/찍기">Y</button>
+        <button class="hw-btn round-ctrl pos-right" id="btnA" type="button" title="랜덤 포켓몬">A</button>
+        <button class="hw-btn round-ctrl pos-down" id="btnB" type="button" title="이전 포켓몬">B</button>
+      </div>
+      <div class="stick" aria-hidden="true"></div>
+      <button class="hw-btn home-btn" id="btnHome" type="button" title="랜덤">⌂</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="keyModal">
+  <div class="modal-card">
+    <h3>🔑 Gemini 무료 API 키 연결</h3>
+    <p>
+      실시간 카메라로 인형·그림을 찍어 포켓몬을 찾으려면 무료 Gemini API 키가 필요해요.<br>
+      <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>에서 무료 키를 만들어 붙여 넣으세요. (이 브라우저에만 저장돼요)
+    </p>
+    <input class="modal-input" id="keyInput" type="password" placeholder="AIzaSy... 키 붙여넣기">
+    <div class="modal-btns">
+      <button class="m-btn cancel" id="keyCancel" type="button">닫기</button>
+      <button class="m-btn save" id="keySave" type="button">저장하기</button>
+    </div>
+  </div>
+</div>
+
+<script src="pokedex_names.js"></script>
+<script>
+(() => {
+  const el = id => document.getElementById(id);
+  const NAMES = window.POKEDEX_NAMES || {};
+  const TYPE_MAP = {
+    normal: ["노말", "#A8A77A"], fire: ["불꽃", "#EE8130"], water: ["물", "#6390F0"],
+    electric: ["전기", "#F7D02C"], grass: ["풀", "#7AC74C"], ice: ["얼음", "#96D9D6"],
+    fighting: ["격투", "#C22E28"], poison: ["독", "#A33EA1"], ground: ["땅", "#E2BF65"],
+    flying: ["비행", "#A98FF3"], psychic: ["에스퍼", "#F95587"], bug: ["벌레", "#A6B91A"],
+    rock: ["바위", "#B6A136"], ghost: ["고스트", "#735797"], dragon: ["드래곤", "#6F35FC"],
+    dark: ["악", "#705746"], steel: ["강철", "#B7B7CE"], fairy: ["페어리", "#D685AD"]
+  };
+
+  let curId = 25;
+  let pixelMode = false;
+  let stream = null;
+  const cache = {};
+
+  function getKey() { return (localStorage.getItem("gemini_api_key") || "").trim(); }
+  function updateKeyUi() {
+    const has = !!getKey();
+    el("keyBtn").classList.toggle("ready", has);
+    el("keyLabel").textContent = has ? "Gemini 키 연결됨" : "Gemini 키 설정";
+  }
+  function showStatus(msg, isErr) {
+    const b = el("statusBanner");
+    if (!msg) { b.style.display = "none"; return; }
+    b.textContent = msg;
+    b.classList.toggle("err", !!isErr);
+    b.style.display = "block";
+  }
+
+  function findPid(q) {
+    const s = (q || "").trim();
+    if (!s) return null;
+    if (/^\d+$/.test(s) && NAMES[s]) return Number(s);
+    const low = s.toLowerCase();
+    for (const k in NAMES) {
+      if (NAMES[k].ko === s || NAMES[k].en.toLowerCase() === low) return NAMES[k].id;
+    }
+    for (const k in NAMES) {
+      if (NAMES[k].ko.includes(s) || NAMES[k].en.toLowerCase().includes(low)) return NAMES[k].id;
+    }
+    return null;
+  }
+
+  function spriteUrl(id, pixel) {
+    return pixel
+      ? `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`
+      : `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`;
+  }
+
+  async function fetchDetail(pid) {
+    if (cache[pid]) return cache[pid];
+    const base = NAMES[String(pid)] || { id: pid, ko: `#${pid}`, en: `Pokemon #${pid}` };
+    const [pRes, sRes] = await Promise.all([
+      fetch(`https://pokeapi.co/api/v2/pokemon/${pid}`),
+      fetch(`https://pokeapi.co/api/v2/pokemon-species/${pid}`)
+    ]);
+    const pData = await pRes.json();
+    const sData = sRes.ok ? await sRes.json() : {};
+
+    const types = (pData.types || []).map(t => {
+      const en = t.type.name;
+      const [ko, color] = TYPE_MAP[en] || [en, "#888"];
+      return { en: en.toUpperCase(), ko, color };
+    });
+
+    let genus_ko = "", genus_en = "";
+    for (const g of (sData.genera || [])) {
+      if (g.language?.name === "ko" && !genus_ko) genus_ko = g.genus;
+      if (g.language?.name === "en" && !genus_en) genus_en = g.genus;
+    }
+
+    let desc_ko = "", desc_en = "";
+    const entries = [...(sData.flavor_text_entries || [])].reverse();
+    for (const ft of entries) {
+      const txt = (ft.flavor_text || "").replace(/\s+/g, " ").trim();
+      if (ft.language?.name === "ko" && !desc_ko) desc_ko = txt;
+      if (ft.language?.name === "en" && !desc_en) desc_en = txt;
+    }
+
+    const detail = {
+      id: pid,
+      no: String(pid).padStart(4, "0"),
+      ko: base.ko,
+      en: base.en,
+      types,
+      height_m: (pData.height / 10).toFixed(1),
+      weight_kg: (pData.weight / 10).toFixed(1),
+      genus_ko,
+      genus_en,
+      desc_ko,
+      desc_en
+    };
+    cache[pid] = detail;
+    return detail;
+  }
+
+  function renderPokemon(p, aiNote, scanUrl) {
+    curId = p.id;
+    el("dexNo").textContent = "No. " + p.no;
+    el("nameKo").textContent = p.ko;
+    el("nameEn").textContent = p.en;
+    el("genusLine").textContent = [p.genus_ko, p.genus_en].filter(Boolean).join(" · ") || "포켓몬 도감";
+    el("htVal").textContent = "HT " + p.height_m + " m";
+    el("wtVal").textContent = "WT " + p.weight_kg + " kg";
+    el("descKo").textContent = p.desc_ko || "도감 설명이 등록되어 있어요.";
+    el("descEn").textContent = p.desc_en || "";
+
+    const img = el("pokeImg");
+    img.src = spriteUrl(p.id, pixelMode);
+    img.classList.toggle("pixel", pixelMode);
+
+    const row = el("typesRow");
+    row.innerHTML = "";
+    p.types.forEach(t => {
+      const sp = document.createElement("span");
+      sp.className = "type-badge";
+      sp.style.background = t.color;
+      sp.textContent = `${t.ko} · ${t.en}`;
+      row.appendChild(sp);
+    });
+
+    const badge = el("aiBadge");
+    badge.style.display = aiNote ? "inline-block" : "none";
+
+    const thumb = el("scanThumb");
+    if (scanUrl) { thumb.src = scanUrl; thumb.style.display = "block"; }
+    else { thumb.style.display = "none"; }
+
+    saveHistory(p);
+  }
+
+  function getHistory() {
+    try { return JSON.parse(localStorage.getItem("dex_history") || "[]"); } catch { return []; }
+  }
+  function saveHistory(p) {
+    const list = getHistory().filter(x => x.id !== p.id).slice(0, 14);
+    list.unshift({ id: p.id, ko: p.ko });
+    localStorage.setItem("dex_history", JSON.stringify(list));
+    renderHistory(list);
+  }
+  function renderHistory(list) {
+    const items = list || getHistory();
+    el("histCount").textContent = items.length + "마리";
+    const strip = el("historyStrip");
+    strip.innerHTML = "";
+    items.forEach(it => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "hist-chip";
+      btn.innerHTML = `<img src="${spriteUrl(it.id, true)}" alt=""><span>#${it.id} ${it.ko}</span>`;
+      btn.onclick = () => loadPokemon(it.id);
+      strip.appendChild(btn);
+    });
+  }
+
+  async function loadPokemon(q, aiNote, scanUrl) {
+    const pid = findPid(String(q));
+    if (!pid) { showStatus("해당 포켓몬을 찾지 못했어요.", true); return; }
+    showStatus("도감 데이터를 불러오는 중...", false);
+    try {
+      const p = await fetchDetail(pid);
+      showStatus(aiNote ? "✨ " + aiNote : "", false);
+      renderPokemon(p, aiNote, scanUrl);
+    } catch {
+      showStatus("도감 정보를 불러오지 못했어요.", true);
+    }
+  }
+
+  async function openCamera() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      showStatus("이 브라우저에서는 실시간 카메라를 지원하지 않아요. 크롬에서 열어주세요.", true);
+      return;
+    }
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+      el("videoEl").srcObject = stream;
+      el("cameraPanel").classList.add("open");
+      el("camToggleBtn").textContent = "📸 지금 찍기";
+      el("camToggleBtn").classList.add("live");
+      showStatus("포켓몬을 네모 안에 맞추고 찍어 보세요!", false);
+    } catch {
+      showStatus("카메라 권한을 허용해 주세요!", true);
+    }
+  }
+
+  function closeCamera() {
+    if (stream) {
+      stream.getTracks().forEach(t => t.stop());
+      stream = null;
+    }
+    el("videoEl").srcObject = null;
+    el("cameraPanel").classList.remove("open");
+    el("camToggleBtn").textContent = "📷 카메라 켜기";
+    el("camToggleBtn").classList.remove("live");
+  }
+
+  async function identifyBase64(b64, dataUrl) {
+    const key = getKey();
+    if (!key) {
+      el("keyModal").classList.add("open");
+      showStatus("먼저 무료 Gemini API 키를 저장해 주세요!", true);
+      return;
+    }
+    showStatus("🔍 AI가 포켓몬을 분석하는 중...", false);
+    try {
+      const prompt = 'Identify the Pokémon shown in this photo (plushie, toy, card, drawing, or screen). Return ONLY JSON: {"found": true/false, "pokedex_id": integer or null, "name_en": string, "name_ko": string, "note_ko": short Korean note}.';
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: "image/jpeg", data: b64 } }] }],
+          generationConfig: { responseMimeType: "application/json", temperature: 0.1 }
+        })
+      });
+      if (r.status === 400 || r.status === 403) {
+        el("keyModal").classList.add("open");
+        showStatus("Gemini API 키가 올바르지 않아요.", true);
+        return;
+      }
+      const resJson = await r.json();
+      const parsed = JSON.parse(resJson.candidates[0].content.parts[0].text);
+      if (!parsed.found) {
+        showStatus(parsed.note_ko || "사진에서 포켓몬을 찾지 못했어요.", true);
+        return;
+      }
+      const pid = (parsed.pokedex_id && NAMES[String(parsed.pokedex_id)]) ? Number(parsed.pokedex_id) : (findPid(parsed.name_en) || findPid(parsed.name_ko));
+      if (!pid) { showStatus("도감 번호를 찾지 못했어요.", true); return; }
+      await loadPokemon(pid, `${NAMES[String(pid)].ko} (${NAMES[String(pid)].en}) 발견!`, dataUrl);
+    } catch {
+      showStatus("사진 분석 중 오류가 났어요.", true);
+    }
+  }
+
+  async function snapAndIdentify() {
+    if (!stream) { await openCamera(); return; }
+    const video = el("videoEl");
+    const w = Math.min(768, video.videoWidth || 640);
+    const h = Math.round(w * ((video.videoHeight || 480) / (video.videoWidth || 640)));
+    const canvas = document.createElement("canvas");
+    canvas.width = w; canvas.height = h;
+    canvas.getContext("2d").drawImage(video, 0, 0, w, h);
+    const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+    closeCamera();
+    await identifyBase64(dataUrl.split(",")[1], dataUrl);
+  }
+
+  el("camToggleBtn").onclick = () => stream ? snapAndIdentify() : openCamera();
+  el("btnCapture").onclick = () => stream ? snapAndIdentify() : openCamera();
+  el("btnY").onclick = () => stream ? snapAndIdentify() : openCamera();
+  el("snapBtn").onclick = snapAndIdentify;
+  el("camCloseBtn").onclick = closeCamera;
+
+  el("albumInput").onchange = e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxD = 768;
+        let w = img.width, h = img.height;
+        if (w > maxD || h > maxD) {
+          if (w >= h) { h = Math.round(h * maxD / w); w = maxD; }
+          else { w = Math.round(w * maxD / h); h = maxD; }
+        }
+        const c = document.createElement("canvas");
+        c.width = w; c.height = h;
+        c.getContext("2d").drawImage(img, 0, 0, w, h);
+        const dUrl = c.toDataURL("image/jpeg", 0.85);
+        identifyBase64(dUrl.split(",")[1], dUrl);
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  };
+
+  el("searchInput").oninput = () => {
+    const q = el("searchInput").value.trim().toLowerCase();
+    const box = el("suggestBox");
+    if (!q) { box.classList.remove("open"); return; }
+    const hits = [];
+    for (const k in NAMES) {
+      const v = NAMES[k];
+      if (k === q || v.ko.toLowerCase().includes(q) || v.en.toLowerCase().includes(q)) {
+        hits.push(v);
+        if (hits.length >= 12) break;
+      }
+    }
+    box.innerHTML = "";
+    if (!hits.length) { box.classList.remove("open"); return; }
+    hits.forEach(it => {
+      const row = document.createElement("div");
+      row.className = "suggest-item";
+      row.innerHTML = `<span>${it.ko} (${it.en})</span><span class="suggest-no">#${String(it.id).padStart(4, "0")}</span>`;
+      row.onclick = () => { box.classList.remove("open"); el("searchInput").value = it.ko; loadPokemon(it.id); };
+      box.appendChild(row);
+    });
+    box.classList.add("open");
+  };
+  el("searchGo").onclick = () => {
+    el("suggestBox").classList.remove("open");
+    const q = el("searchInput").value.trim();
+    if (q) loadPokemon(q);
+  };
+  el("searchInput").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); el("searchGo").click(); } };
+
+  function toggleArt() {
+    pixelMode = !pixelMode;
+    el("artToggle").textContent = pixelMode ? "🎨 일러스트" : "👾 도트";
+    const img = el("pokeImg");
+    img.src = spriteUrl(curId, pixelMode);
+    img.classList.toggle("pixel", pixelMode);
+  }
+  el("artToggle").onclick = toggleArt;
+  el("dDown").onclick = toggleArt;
+  el("btnX").onclick = toggleArt;
+
+  const goPrev = () => loadPokemon(curId > 1 ? curId - 1 : 1025);
+  const goNext = () => loadPokemon(curId < 1025 ? curId + 1 : 1);
+  const goRand = () => loadPokemon(Math.floor(Math.random() * 1025) + 1);
+  el("btnPrev").onclick = goPrev; el("dLeft").onclick = goPrev; el("btnB").onclick = goPrev;
+  el("btnNext").onclick = goNext; el("dRight").onclick = goNext;
+  el("dUp").onclick = goRand; el("btnA").onclick = goRand; el("btnHome").onclick = goRand;
+
+  el("keyBtn").onclick = () => { el("keyInput").value = getKey(); el("keyModal").classList.add("open"); };
+  el("keyCancel").onclick = () => el("keyModal").classList.remove("open");
+  el("keySave").onclick = () => {
+    const v = el("keyInput").value.trim();
+    if (v) localStorage.setItem("gemini_api_key", v);
+    else localStorage.removeItem("gemini_api_key");
+    updateKeyUi();
+    el("keyModal").classList.remove("open");
+    if (v) showStatus("🔑 Gemini 키가 저장됐어요! 이제 카메라를 켜서 찍어 보세요.", false);
+  };
+
+  updateKeyUi();
+  renderHistory();
+  loadPokemon(25);
+})();
+</script>
+</body>
+</html>
